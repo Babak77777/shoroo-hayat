@@ -3,7 +3,246 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#123b36">
 <title>مدیریت مددجویان | مؤسسه شروع حیات زندگی</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
-<style>
+
+/* SHOROO HAYAT - PREMIUM UI UPGRADE */
+:root {
+  --bg: #eef2f5;
+  --card: #ffffff;
+  --ink: #172b3b;
+  --muted: #718096;
+  --green: #087c68;
+  --green2: #0ca58a;
+  --line: #e1e8ed;
+  --gold: #c59b50;
+  --red: #bd4149;
+  --blue: #3269a8;
+}
+
+body {
+  background:
+    radial-gradient(circle at top right, #dceeea, transparent 38%),
+    #eef2f5;
+  color: var(--ink);
+  font-family: Tahoma, "Segoe UI", sans-serif;
+  line-height: 1.8;
+}
+
+header {
+  background: linear-gradient(125deg, #102d40, #075e55 65%, #0ba184);
+  padding: 30px 20px;
+  border-bottom: 4px solid var(--gold);
+  box-shadow: 0 10px 30px #102d4025;
+}
+
+header h1 {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -.5px;
+}
+
+header p {
+  opacity: .9;
+  font-size: 13px;
+}
+
+.wrap {
+  max-width: 1280px;
+  padding: 20px;
+}
+
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #ffffffed;
+  backdrop-filter: blur(15px);
+  border: 1px solid #dce8e5;
+  border-radius: 18px;
+  padding: 10px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 25px #173c3210;
+}
+
+.tabs button {
+  border-radius: 12px;
+  padding: 12px 17px;
+  font-weight: bold;
+  transition: .2s ease;
+}
+
+.tabs button.active {
+  background: linear-gradient(135deg, #087c68, #0ba58a);
+  box-shadow: 0 5px 14px #087c6835;
+}
+
+.card, .box {
+  border: 1px solid #e1e9ed;
+  border-radius: 19px;
+  background: #fff;
+  padding: 19px;
+  box-shadow: 0 7px 25px #1b35480b;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px #1b35481a;
+}
+
+.cards {
+  gap: 14px;
+}
+
+.card small {
+  font-weight: 600;
+  color: #748493;
+}
+
+.num {
+  font-size: 29px;
+  font-weight: 900;
+  color: #087c68;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 900;
+  padding-right: 12px;
+  border-right: 4px solid var(--gold);
+}
+
+h3 {
+  font-weight: 800;
+}
+
+label {
+  font-weight: bold;
+  color: #344b5c;
+  margin-bottom: 7px;
+}
+
+input, select, textarea {
+  border: 1px solid #d6e0e5;
+  border-radius: 12px;
+  padding: 13px;
+  background: #fafdfe;
+  transition: .2s;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #0ba58a;
+  background: #fff;
+  box-shadow: 0 0 0 4px #0ba58a18;
+}
+
+button, .btn {
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-weight: bold;
+  box-shadow: 0 4px 10px #173c3212;
+  transition: .2s;
+}
+
+button:hover, .btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-2px);
+}
+
+button.secondary {
+  background: #e8f2ef;
+  color: #087c68;
+}
+
+.tablewrap {
+  border-radius: 16px;
+  border: 1px solid #dfe8ec;
+  box-shadow: 0 5px 18px #173c3208;
+}
+
+th {
+  background: #eaf3f1;
+  color: #174e45;
+  font-weight: 900;
+  padding: 14px 10px;
+}
+
+td {
+  padding: 13px 10px;
+}
+
+tr:nth-child(even) {
+  background: #f8fbfc;
+}
+
+tr:hover {
+  background: #edf7f4;
+}
+
+.tag, .pill {
+  border-radius: 30px;
+  padding: 6px 12px;
+  font-weight: bold;
+}
+
+.notice {
+  border-radius: 14px;
+  line-height: 2;
+}
+
+#lockScreen {
+  background:
+    radial-gradient(circle at 20% 20%, #1c806f, transparent 35%),
+    linear-gradient(145deg, #102d40, #075e55);
+}
+
+#lockCard {
+  border-radius: 26px;
+  padding: 30px;
+  box-shadow: 0 25px 80px #0005;
+  border: 1px solid #ffffff70;
+}
+
+#lockCard h2 {
+  border: 0;
+  font-size: 22px;
+}
+
+#lockPin {
+  border-radius: 14px;
+  background: #f5faf8;
+}
+
+.photo {
+  border-radius: 16px;
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+}
+
+@media(max-width:600px) {
+  .wrap { padding: 10px; }
+  header { padding: 23px 15px; }
+  header h1 { font-size: 18px; }
+  .tabs { border-radius: 14px; }
+  .tabs button { padding: 11px 13px; }
+  .card, .box {
+    padding: 14px;
+    border-radius: 15px;
+  }
+  .num { font-size: 25px; }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .actions button {
+    flex: 1 1 42%;
+  }
+  input, select, textarea {
+    font-size: 14px;
+  }
+}
+ 
+ <style>
 :root{--bg:#f3f6f5;--card:#fff;--ink:#172b28;--muted:#667773;--green:#14584f;--green2:#1d7568;--line:#dce6e2;--red:#b33a3a;--gold:#a56c11;--blue:#2768a5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif;font-size:14px}header{background:linear-gradient(120deg,#103c36,#1d7568);color:#fff;padding:22px 16px 18px}header h1{font-size:20px;margin:0 0 7px}header p{margin:0;color:#d9eeea;font-size:12px}.wrap{max-width:1180px;margin:auto;padding:14px}.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}button,.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--green);color:white;font:inherit;cursor:pointer}button.secondary{background:#e5efec;color:var(--green)}button.danger{background:#a83232}button.gold{background:#93610f}button.blue{background:#2768a5}.tabs button{white-space:nowrap;background:#e1ebe8;color:#24534c}.tabs button.active{background:var(--green);color:white}.panel{display:none}.panel.active{display:block}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}.card,.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 8px #183d3510}.card small{color:var(--muted)}.num{font-size:24px;font-weight:bold;margin-top:8px;color:var(--green)}h2{font-size:17px;margin:0 0 14px}h3{font-size:14px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}label{display:block;color:#435650;font-size:12px;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid #cbd9d4;border-radius:9px;padding:11px;background:#fff;color:#172b28;font:inherit;min-width:0}textarea{min-height:70px;resize:vertical}.field{margin-bottom:10px}.actions,.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.toolbar{margin:0 0 12px}.toolbar input{flex:1;min-width:180px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:white}table{width:100%;border-collapse:collapse;min-width:700px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:12px}th{background:#edf4f1;color:#31574f}.muted{color:var(--muted);font-size:12px}.tag{display:inline-block;background:#e5f1ed;color:#14584f;border-radius:20px;padding:4px 8px;font-size:11px}.notice{background:#fff8e9;border:1px solid #f0dfb8;padding:11px;border-radius:10px;color:#765314;font-size:12px;margin-bottom:12px}.empty{text-align:center;padding:24px;color:var(--muted)}.hidden{display:none!important}.reminder{border:1px solid #ead9aa;background:#fffaf0;border-radius:10px;padding:10px;margin:7px 0}.reminder.red{border-color:#e4baba;background:#fff2f2}.blink{animation:blink 1s steps(2,start) infinite}@keyframes blink{to{visibility:hidden}}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;background:#e9f1ed;color:#14584f}.pill.warn{background:#fff0c8;color:#80560b}.pill.red{background:#f9dddd;color:#9b2424}.photo{width:76px;height:76px;border-radius:12px;object-fit:cover;background:#edf2f0;border:1px solid var(--line)}.statbar{height:10px;background:#e8efec;border-radius:20px;overflow:hidden;min-width:90px}.statbar span{display:block;height:100%;background:#3984c6}.voice{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.voice button{border-radius:50%;width:52px;height:52px;font-size:20px}.small{font-size:11px}.right{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#lockScreen{position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#103c36,#1e7669);display:flex;align-items:center;justify-content:center;padding:20px}#lockCard{width:min(100%,390px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0004;text-align:center}#lockCard h2{color:#14584f;margin:4px 0 8px}#lockCard p{font-size:12px;color:#65756f;line-height:1.9}#lockPin{width:100%;padding:14px;border:1px solid #cad8d2;border-radius:10px;font-size:22px;text-align:center;letter-spacing:8px;margin:10px 0}#lockMsg{color:#a93636;font-size:12px;min-height:22px}#lockSubmit{width:100%;padding:13px}#lockScreen[hidden]{display:none}.preview{max-height:230px;overflow:auto}.kpi{font-weight:bold;color:var(--green)}.section-title{margin:18px 0 8px;font-size:15px}@media(max-width:600px){header h1{font-size:17px}.wrap{padding:10px}.card{padding:11px}.actions button{flex:1}}
 </style></head>
 <body>
