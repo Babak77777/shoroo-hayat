@@ -167,7 +167,7 @@ document.querySelector('.tiles').append(b);}
 </script>
 <script>
 {const cards=hits=>{const keys=[...new Set(hits.map(personKey))];return keys.slice(0,10).map(k=>{const g=episodes.filter(x=>personKey(x)===k).sort((a,b)=>(parseJ(a.admission)||0)-(parseJ(b.admission)||0)),x=g[g.length-1];
-const rows=[['کد ملی',x.national],['نام پدر',x.father],['تاریخ تولد',x.birth],['تلفن',x.phone],['شهر',x.city],['ماده مصرفی',material(x)],['آخرین پذیرش',x.admission],['وضعیت',x.discharge?'ترخیص در '+x.discharge:'بستری']];
+const rows=[['شماره پرونده',x.fileNo||'ثبت نشده'],['کد ملی',x.national],['نام پدر',x.father],['تاریخ تولد',x.birth],['تلفن',x.phone],['شهر',x.city],['ماده مصرفی',material(x)],['آخرین پذیرش',x.admission],['وضعیت',x.discharge?'ترخیص در '+x.discharge:'بستری']];
 return '<div style="background:#dcf5df;color:#10361c;border-radius:14px;padding:14px;margin:10px 0;line-height:2"><strong style="font-size:17px">'+esc(x.first+' '+x.last)+'</strong><br><b>تعداد دفعات پذیرش: '+fa(g.length)+'</b><br>'+rows.map(r=>r[0]+': '+esc(r[1]||'ثبت نشده')).join('<br>')+'<br>تاریخ‌های پذیرش: '+g.map(e=>esc(e.admission)).join('، ')+'</div>'}).join('')};
 const find=q=>{const n=norm(q);return n.length<2?[]:episodes.filter(p=>norm(p.first+' '+p.last).includes(n)||norm(p.national)===n||norm(p.fileNo)===n||(norm(p.first+p.last).length>3&&n.includes(norm(p.first+p.last))))};
 const live=document.createElement('div');live.id='liveCards';$('search').closest('.toolbar').after(live);
@@ -182,7 +182,7 @@ const prof=document.createElement('div');prof.id='profile';prof.style.cssText='p
 new MutationObserver(()=>{prof.hidden=!prof.innerHTML}).observe(prof,{childList:true});
 const byId=id=>episodes.find(x=>x.id===id);
 function openProfile(id){const p=byId(id);if(!p)return;const g=episodes.filter(x=>personKey(x)===personKey(p)).sort((a,b)=>(parseJ(a.admission)||0)-(parseJ(b.admission)||0));
-prof.innerHTML=`<div class="box"><h2>${esc(p.first+' '+p.last)}</h2><p>کد ملی: ${esc(p.national||'—')} | نام پدر: ${esc(p.father||'—')} | تلفن: ${esc(p.phone||'—')}<br>تعداد دفعات پذیرش: ${fa(g.length)}</p><div class="actions"><button onclick="readmit('${p.id}')">پذیرش مجدد</button><button class="secondary" onclick="prof.innerHTML=''">بستن</button></div></div>`+g.map((x,i)=>`<div class="box" style="margin-top:10px"><h3>دوره ${fa(i+1)}: ${esc(x.admission)} تا ${esc(x.discharge||'اکنون')}</h3><p>هزینه (ریال): ${fa(x.cost)}</p></div>`).join('')}
+prof.innerHTML=`<div class="box"><h2>${esc(p.first+' '+p.last)}</h2><p><strong>شماره پرونده: ${esc(p.fileNo||'ثبت نشده')}</strong><br>کد ملی: ${esc(p.national||'—')} | نام پدر: ${esc(p.father||'—')} | تلفن: ${esc(p.phone||'—')}<br>تعداد دفعات پذیرش: ${fa(g.length)}</p><div class="actions"><button onclick="readmit('${p.id}')">پذیرش مجدد</button><button class="secondary" onclick="prof.innerHTML=''">بستن</button></div></div>`+g.map((x,i)=>`<div class="box" style="margin-top:10px"><h3>دوره ${fa(i+1)} | شماره پرونده: ${esc(x.fileNo||'ثبت نشده')} | ${esc(x.admission)} تا ${esc(x.discharge||'اکنون')}</h3><p>هزینه (ریال): ${fa(x.cost)}</p></div>`).join('')}
 function readmit(id){const p=byId(id);if(!p)return;prof.innerHTML='';resetForm();['first','last','father','national','birth','education','city','phone','address','guarantor','relation'].forEach(k=>$(k).value=p[k]||'');$('admission').value=todayJ();document.querySelector('[data-tab="people"]').click();window.scrollTo(0,0)}
 </script>
 </body></html>
