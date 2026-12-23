@@ -58,6 +58,7 @@ jobs:
           import android.speech.RecognizerIntent;
           import android.speech.SpeechRecognizer;
           import com.getcapacitor.*;
+          import com.getcapacitor.annotation.*;
           import java.util.ArrayList;
 
           @CapacitorPlugin(name = "OfflineSpeechRecognition", permissions = {
