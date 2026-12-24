@@ -51,4 +51,54 @@ jobs:
           import android.speech.SpeechRecognizer;
           import com.getcapacitor.*;
           import com.getcapacitor.annotation.*;
-          import com.
+          import com.getcapacitor.annotation.Permission;
+          import java.util.ArrayList;
+          @CapacitorPlugin(name="OfflineSpeechRecognition", permissions={@Permission(alias="microphone", strings={Manifest.permission.RECORD_AUDIO})})
+          public class OfflineSpeechRecognition extends Plugin {
+            private SpeechRecognizer recognizer;
+            private PluginCall active;
+            @PluginMethod public void listen(PluginCall call) {
+              if (getPermissionState("microphone") != PermissionState.GRANTED) { requestPermissionForAlias("microphone",call,"permissionResult"); return; }
+              start(call);
+            }
+            @PermissionCallback private void permissionResult(PluginCall call) {
+              if (getPermissionState("microphone") != PermissionState.GRANTED) {call.reject("Microphone permission denied");return;}
+              start(call);
+            }
+            private void finish(String text, String error) {
+              PluginCall call=active; active=null;
+              if(recognizer!=null){recognizer.destroy();recognizer=null;}
+              if(call==null)return;
+              if(error!=null)call.reject(error); else {JSObject result=new JSObject();result.put("transcript",text);call.resolve(result);}
+            }
+            private void start(PluginCall call) {
+              getActivity().runOnUiThread(()->{
+                if(active!=null){call.reject("Recognition already running");return;}
+                if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())){call.reject("On-device speech recognition is unavailable");return;}
+                active=call;
+                try {
+                  recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+                  recognizer.setRecognitionListener(new RecognitionListener(){
+                    public void onReadyForSpeech(Bundle b){} public void onBeginningOfSpeech(){} public void onRmsChanged(float r){} public void onBufferReceived(byte[] b){} public void onEndOfSpeech(){} public void onPartialResults(Bundle b){} public void onEvent(int t,Bundle b){}
+                    public void onError(int e){finish(null,"Speech recognition error: "+e);}
+                    public void onResults(Bundle b){ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if(a==null||a.isEmpty())finish(null,"No speech recognized");else finish(a.get(0),null);}
+                  });
+                  Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                  i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                  i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"fa-IR");
+                  i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+                  recognizer.startListening(i);
+                } catch(Exception e){finish(null,"Unable to start on-device speech recognition");}
+              });
+            }
+          }
+          JAVA
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shoroo-Hayat-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
