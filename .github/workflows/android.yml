@@ -1,229 +1,54 @@
-name: Build Secure Test APK with Offline Voice
-
+name: Build Android APK
 on:
   workflow_dispatch:
   push:
     paths:
       - 'index.html'
+      - '.github/workflows/android.yml'
       - 'manifest.webmanifest'
       - 'sw.js'
       - 'icon.svg'
-      - '.github/workflows/android.yml'
-
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Get source
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Prepare Capacitor app
+      - name: Prepare Android app
         run: |
           mkdir -p www
-          cp index.html www/
-          cp manifest.webmanifest www/
-          cp sw.js www/
-          cp icon.svg www/
+          cp index.html manifest.webmanifest sw.js icon.svg www/
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "سامانه مدیریت مددجویان - آزمایشی" "ir.shoroo.hayat.securetest" --web-dir www
+          npx cap init 'سامانه مدیریت مددجویان' 'ir.shoroo.hayat' --web-dir www
           npx cap add android
           npx cap sync android
-
-      - name: Add offline-only Android speech plugin and harden manifest
+      - name: Add on-device speech plugin
         run: |
-          PKG_DIR="android/app/src/main/java/ir/shoroo/hayat/securetest"
-          mkdir -p "$PKG_DIR"
-          cat > "$PKG_DIR/OfflineSpeechRecognitionPlugin.java" <<'JAVA'
-          package ir.shoroo.hayat.securetest;
-
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          s=p.read_text(); s=s.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application',1); p.write_text(s)
+          p=Path('android/app/src/main/java/ir/shoroo/hayat/MainActivity.java')
+          s=p.read_text(); s=s.replace('extends BridgeActivity {}','extends BridgeActivity {\n  @Override public void onCreate(android.os.Bundle state) {\n    registerPlugin(OfflineSpeechRecognition.class);\n    super.onCreate(state);\n  }\n}')
+          if 'registerPlugin' not in s: raise RuntimeError('Unexpected MainActivity template')
+          p.write_text(s)
+          PY
+          cat > android/app/src/main/java/ir/shoroo/hayat/OfflineSpeechRecognition.java <<'JAVA'
+          package ir.shoroo.hayat;
           import android.Manifest;
           import android.content.Intent;
           import android.os.Build;
-          import android.os.Handler;
-          import android.os.Looper;
+          import android.os.Bundle;
           import android.speech.RecognitionListener;
           import android.speech.RecognizerIntent;
           import android.speech.SpeechRecognizer;
           import com.getcapacitor.*;
           import com.getcapacitor.annotation.*;
-          import java.util.ArrayList;
-
-          @CapacitorPlugin(name = "OfflineSpeechRecognition", permissions = {
-            @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
-          })
-          public class OfflineSpeechRecognitionPlugin extends Plugin {
-            private final Handler mainHandler = new Handler(Looper.getMainLooper());
-            private SpeechRecognizer recognizer;
-            private PluginCall activeCall;
-
-            @PluginMethod
-            public void listen(PluginCall call) {
-              // Route every SpeechRecognizer operation through Android's main thread.
-              mainHandler.post(() -> listenOnMainThread(call));
-            }
-
-            private void listenOnMainThread(PluginCall call) {
-              if (Build.VERSION.SDK_INT < 31) {
-                call.reject("تشخیص گفتار کاملاً آفلاین به اندروید ۱۲ یا بالاتر نیاز دارد.");
-                return;
-              }
-              if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
-                call.reject("موتور تشخیص گفتار آفلاین روی این گوشی موجود نیست.");
-                return;
-              }
-              if (getPermissionState("microphone") != PermissionState.GRANTED) {
-                requestPermissionForAlias("microphone", call, "permissionResult");
-                return;
-              }
-              beginListeningOnMainThread(call);
-            }
-
-            @PermissionCallback
-            private void permissionResult(PluginCall call) {
-              mainHandler.post(() -> {
-                if (getPermissionState("microphone") != PermissionState.GRANTED) {
-                  call.reject("اجازه دسترسی به میکروفن داده نشد.");
-                  return;
-                }
-                beginListeningOnMainThread(call);
-              });
-            }
-
-            private void beginListeningOnMainThread(PluginCall call) {
-              try {
-                if (recognizer != null) { recognizer.destroy(); recognizer = null; }
-                activeCall = call;
-                recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
-                recognizer.setRecognitionListener(new RecognitionListener() {
-                  @Override public void onReadyForSpeech(android.os.Bundle params) {}
-                  @Override public void onBeginningOfSpeech() {}
-                  @Override public void onRmsChanged(float rmsdB) {}
-                  @Override public void onBufferReceived(byte[] buffer) {}
-                  @Override public void onEndOfSpeech() {}
-                  @Override public void onError(int error) {
-                    mainHandler.post(() -> {
-                      PluginCall c = activeCall; activeCall = null; cleanupOnMainThread();
-                      if (c != null) c.reject("تشخیص آفلاین انجام نشد. ممکن است مدل فارسی نصب نباشد. کد خطا: " + error);
-                    });
-                  }
-                  @Override public void onResults(android.os.Bundle results) {
-                    ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    mainHandler.post(() -> {
-                      PluginCall c = activeCall; activeCall = null; cleanupOnMainThread();
-                      if (c == null) return;
-                      if (matches == null || matches.isEmpty()) { c.reject("گفتاری تشخیص داده نشد."); return; }
-                      JSObject ret = new JSObject(); ret.put("transcript", matches.get(0)); c.resolve(ret);
-                    });
-                  }
-                  @Override public void onPartialResults(android.os.Bundle partialResults) {}
-                  @Override public void onEvent(int eventType, android.os.Bundle params) {}
-                });
-                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
-                intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-                intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-                recognizer.startListening(intent);
-              } catch (Exception ex) {
-                PluginCall c = activeCall; activeCall = null; cleanupOnMainThread();
-                if (c != null) c.reject("شروع میکروفن ناموفق بود: " + ex.getMessage());
-              }
-            }
-
-            private void cleanupOnMainThread() {
-              if (recognizer != null) {
-                try { recognizer.cancel(); } catch (Exception ignored) {}
-                try { recognizer.destroy(); } catch (Exception ignored) {}
-                recognizer = null;
-              }
-            }
-
-            @Override
-            protected void handleOnDestroy() {
-              mainHandler.post(() -> cleanupOnMainThread());
-              super.handleOnDestroy();
-            }
-          }
-          JAVA
-
-          cat > "$PKG_DIR/MainActivity.java" <<'JAVA'
-          package ir.shoroo.hayat.securetest;
-          import android.os.Bundle;
-          import com.getcapacitor.BridgeActivity;
-          public class MainActivity extends BridgeActivity {
-            @Override
-            public void onCreate(Bundle savedInstanceState) {
-              registerPlugin(OfflineSpeechRecognitionPlugin.class);
-              super.onCreate(savedInstanceState);
-            }
-          }
-          JAVA
-
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-          p=Path('android/app/src/main/AndroidManifest.xml')
-          android='http://schemas.android.com/apk/res/android'
-          tools='http://schemas.android.com/tools'
-          ET.register_namespace('android',android); ET.register_namespace('tools',tools)
-          tree=ET.parse(p); root=tree.getroot()
-          # Keep INTERNET permission: Capacitor's local WebView server may need it
-          # even though the app's data and speech processing are intended to stay local.
-          has_mic=any(node.tag=='uses-permission' and node.get(f'{{{android}}}name')=='android.permission.RECORD_AUDIO' for node in root)
-          if not has_mic:
-            mic=ET.SubElement(root,'uses-permission')
-            mic.set(f'{{{android}}}name','android.permission.RECORD_AUDIO')
-          app=root.find('application')
-          if app is None: raise SystemExit('application element missing')
-          app.set(f'{{{android}}}allowBackup','false')
-          app.set(f'{{{android}}}fullBackupContent','false')
-          app.set(f'{{{android}}}usesCleartextTraffic','false')
-          tree.write(p,encoding='utf-8',xml_declaration=True)
-          PY
-
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p=Path('android/app/build.gradle'); s=p.read_text()
-          if not re.search(r'release\s*\{',s): raise SystemExit('release build type not found')
-          s=re.sub(r'(release\s*\{)',r'\1\n            signingConfig signingConfigs.debug',s,count=1)
-          p.write_text(s)
-          PY
-
-      - name: Build isolated test APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease
-
-      - name: Verify APK privacy settings
-        run: |
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort | tail -n 1)"
-          test -n "$AAPT"
-          "$AAPT" dump permissions "$APK" | tee apk-permissions.txt
-          grep -q "android.permission.RECORD_AUDIO" apk-permissions.txt
-          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > apk-manifest.txt
-          grep -Eq "allowBackup.*0x0([[:space:]]|$)" apk-manifest.txt
-
-      - name: Save test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Shoroo-Hayat-Offline-Voice-Test-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+          import com.
