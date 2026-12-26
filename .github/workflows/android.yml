@@ -29,12 +29,12 @@ jobs:
           npx cap init 'سامانه مدیریت مددجویان' 'ir.shoroo.hayat' --web-dir www
           npx cap add android
           npx cap sync android
-      - name: Add on-device speech plugin
+      - name: Add speech plugin
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p=Path('android/app/src/main/AndroidManifest.xml')
-          s=p.read_text(); s=s.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application',1); p.write_text(s)
+          s=p.read_text(); s=s.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>\n    <application',1); p.write_text(s)
           p=Path('android/app/src/main/java/ir/shoroo/hayat/MainActivity.java')
           s=p.read_text(); s=s.replace('extends BridgeActivity {}','extends BridgeActivity {\n  @Override public void onCreate(android.os.Bundle state) {\n    registerPlugin(OfflineSpeechRecognition.class);\n    super.onCreate(state);\n  }\n}')
           if 'registerPlugin' not in s: raise RuntimeError('Unexpected MainActivity template')
@@ -51,18 +51,17 @@ jobs:
           import android.speech.SpeechRecognizer;
           import com.getcapacitor.*;
           import com.getcapacitor.annotation.*;
-          import com.getcapacitor.annotation.Permission;
           import java.util.ArrayList;
           @CapacitorPlugin(name="OfflineSpeechRecognition", permissions={@Permission(alias="microphone", strings={Manifest.permission.RECORD_AUDIO})})
           public class OfflineSpeechRecognition extends Plugin {
             private SpeechRecognizer recognizer;
             private PluginCall active;
             @PluginMethod public void listen(PluginCall call) {
-              if (getPermissionState("microphone") != PermissionState.GRANTED) { requestPermissionForAlias("microphone",call,"permissionResult"); return; }
+              if(getPermissionState("microphone") != PermissionState.GRANTED) { requestPermissionForAlias("microphone",call,"permissionResult"); return; }
               start(call);
             }
             @PermissionCallback private void permissionResult(PluginCall call) {
-              if (getPermissionState("microphone") != PermissionState.GRANTED) {call.reject("Microphone permission denied");return;}
+              if(getPermissionState("microphone") != PermissionState.GRANTED) {call.reject("مجوز میکروفن داده نشده است");return;}
               start(call);
             }
             private void finish(String text, String error) {
@@ -73,22 +72,22 @@ jobs:
             }
             private void start(PluginCall call) {
               getActivity().runOnUiThread(()->{
-                if(active!=null){call.reject("Recognition already running");return;}
-                if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())){call.reject("On-device speech recognition is unavailable");return;}
+                if(active!=null){call.reject("در حال شنیدن");return;}
                 active=call;
                 try {
+                  if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {finish(null,"تشخیص گفتار روی خود گوشی در دسترس نیست");return;}
                   recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
                   recognizer.setRecognitionListener(new RecognitionListener(){
                     public void onReadyForSpeech(Bundle b){} public void onBeginningOfSpeech(){} public void onRmsChanged(float r){} public void onBufferReceived(byte[] b){} public void onEndOfSpeech(){} public void onPartialResults(Bundle b){} public void onEvent(int t,Bundle b){}
-                    public void onError(int e){finish(null,"Speech recognition error: "+e);}
-                    public void onResults(Bundle b){ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if(a==null||a.isEmpty())finish(null,"No speech recognized");else finish(a.get(0),null);}
+                    public void onError(int e){finish(null,"خطای تشخیص گفتار: "+e);}
+                    public void onResults(Bundle b){ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);if(a==null||a.isEmpty())finish(null,"صدایی تشخیص داده نشد");else finish(a.get(0),null);}
                   });
                   Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"fa-IR");
                   i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
                   recognizer.startListening(i);
-                } catch(Exception e){finish(null,"Unable to start on-device speech recognition");}
+                } catch(Exception e){finish(null,"اجرای تشخیص گفتار ممکن نشد");}
               });
             }
           }
